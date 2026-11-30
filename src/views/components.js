@@ -145,6 +145,9 @@ export function heroIcon(owh, name, size = 28, { fallback = 'chip', cls = '' } =
   return fallback === 'text' ? html`<small class="hero-text ${cls}" title="${name}">${name}</small>` : html`<span class="hero-chip">${name}</span>`;
 }
 
+/** 관리자가 무승부로 정한 판 (승패를 몰라서 비어 있는 "승패 미정"과 구분) */
+export const isDraw = (m) => m.winner === 0 && m.winnerSource === 'manual';
+
 /** PIR (기여도). 그 판 평균이 100 */
 export function pirCell(entry, role = null) {
   if (!entry) return '';
@@ -162,8 +165,8 @@ export function pirCell(entry, role = null) {
 
 export function mvpBadge(entry) {
   if (!entry) return '';
-  if (entry.mvp) return html`<span class="badge mvp" title="이긴 팀에서 PIR 1등">MVP</span>`;
-  if (entry.ace) return html`<span class="badge ace" title="진 팀에서 PIR 1등">ACE</span>`;
+  if (entry.mvp) return html`<span class="badge mvp" title="이긴 팀에서 PIR 1등 (무승부면 전체 1등)">MVP</span>`;
+  if (entry.ace) return html`<span class="badge ace" title="진 팀에서 PIR 1등 (무승부면 상대 팀 1등)">ACE</span>`;
   return '';
 }
 

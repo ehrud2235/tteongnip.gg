@@ -374,6 +374,14 @@ test('오버워치: 5대5 / 6대6 탭과 승패 정하기', async () => {
     assert.ok(m.players.filter((p) => p.team === 2).every((p) => p.win && !p.draw));
     assert.match(await (await fetch(`${t.base}/ow/matches/${b.id}`)).text(), /승패를 직접 정한 판이에요/);
     assert.equal((await fetch(`${t.base}/ow/matches/${b.id}/winner`, form({ _csrf: csrf, winner: '7' }))).status, 400);
+    // 관리자가 무승부로 정하면 "승패 미정"이 아니라 무승부로 보이고, MVP·ACE도 붙는다
+    await fetch(`${t.base}/ow/matches/${b.id}/winner`, form({ _csrf: csrf, winner: '0' }));
+    const drawHtml = await (await fetch(`${t.base}/ow/matches/${b.id}`)).text();
+    assert.match(drawHtml, /<h2>무승부 <small>1팀/);
+    assert.doesNotMatch(drawHtml, /승패를 알 수 없는 판/);
+    assert.match(drawHtml, /class="badge mvp"/);
+    assert.match(drawHtml, /class="badge ace"/);
+    assert.match(await (await fetch(`${t.base}/ow/matches?f=6v6`)).text(), /무승부/);
   } finally {
     await t.close();
   }

@@ -73,13 +73,17 @@ export function matchPir(players, { idOf, teamOf, winner, raw }) {
   rows.sort((a, b) => b.raw - a.raw);
   const out = new Map();
   rows.forEach((r, i) => out.set(r.id, { pir: r.pir, raw: Math.round(r.raw * 10) / 10, rank: i + 1, mvp: false, ace: false }));
-  if (winner) {
-    const mvp = rows.find((r) => r.team === winner);
-    const ace = rows.find((r) => r.team !== winner);
-    if (mvp) out.get(mvp.id).mvp = true;
-    if (ace) out.get(ace.id).ace = true;
-  }
+  markMvpAce(out, rows, winner);
   return out;
+}
+
+/** MVP는 이긴 팀 1등, ACE는 진 팀 1등. 무승부·승패 미정이면 전체 1등이 MVP, 그 반대 팀 1등이 ACE. */
+function markMvpAce(out, rows, winner) {
+  const mvpTeam = winner || rows[0]?.team;
+  const mvp = rows.find((r) => r.team === mvpTeam);
+  const ace = rows.find((r) => r.team !== mvpTeam);
+  if (mvp) out.get(mvp.id).mvp = true;
+  if (ace) out.get(ace.id).ace = true;
 }
 
 export const lolMatchPir = (m) =>
@@ -94,11 +98,6 @@ export function owMatchPir(m) {
   const rows = m.players.map((p) => ({ id: p.key, team: p.team, ...scores.get(p.key) })).sort((a, b) => b.pir - a.pir);
   const out = new Map();
   rows.forEach((r, i) => out.set(r.id, { pir: r.pir, parts: r.parts, rank: i + 1, mvp: false, ace: false, v2: true }));
-  if (m.winner) {
-    const mvp = rows.find((r) => r.team === m.winner);
-    const ace = rows.find((r) => r.team !== m.winner);
-    if (mvp) out.get(mvp.id).mvp = true;
-    if (ace) out.get(ace.id).ace = true;
-  }
+  markMvpAce(out, rows, m.winner || null);
   return out;
 }

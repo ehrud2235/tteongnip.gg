@@ -271,3 +271,19 @@ test('양 팀이 같은 영웅을 골라도 영웅 픽률은 판 기준으로 �
   assert.equal(kiriko.games, 2); // 두 사람이 했으니 판수(사람 기준)는 2
   assert.equal(kiriko.matches.size, 1); // 픽률은 이 영웅이 나온 판 수 기준 → 100%
 });
+
+test('무승부·승패 미정 판에도 MVP(전체 1등)와 ACE(상대 팀 1등)를 정한다', async () => {
+  const { owMatchPir } = await import('../src/pir.js');
+  const m = normalizeOverwatch(makeOwLog({ score: [0, 0] })).match;
+  assert.equal(m.winner, 0);
+  const pr = owMatchPir(m);
+  const entries = [...pr.entries()];
+  const mvp = entries.find(([, e]) => e.mvp);
+  const ace = entries.find(([, e]) => e.ace);
+  assert.ok(mvp && ace);
+  assert.equal(mvp[1].rank, 1);
+  const teamOf = (key) => m.players.find((p) => p.key === key).team;
+  assert.notEqual(teamOf(mvp[0]), teamOf(ace[0]));
+  setOwWinner(m, 0);
+  assert.equal([...owMatchPir(m).values()].filter((e) => e.mvp).length, 1);
+});

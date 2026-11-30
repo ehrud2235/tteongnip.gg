@@ -11,6 +11,7 @@ import {
   fmtPlayTime,
   groupedByDay,
   heroIcon,
+  isDraw,
   sortRows,
   sortTh,
   mvpBadge,
@@ -65,10 +66,10 @@ function topHeroes(s, n = 3) {
 /** 내전 한 판 = 가로로 긴 한 줄 */
 function row(ctx, m) {
   const team = (t) => m.players.filter((p) => p.team === t);
-  const label = (t) => (m.winner === t ? '승' : m.winner === 0 ? '미정' : '패');
+  const label = (t) => (m.winner === t ? '승' : isDraw(m) ? '무' : m.winner === 0 ? '미정' : '패');
   return html`<a class="mrow" href="${owMatchUrl(m.id)}">
     <div class="mr-meta"><span class="mr-top"><span class="fmt">${FORMAT_NAMES[owFormat(m)]}</span><b>${m.map || '맵 모름'}</b></span><small>${m.mode} · ${fmtDuration(m.duration)}</small><small class="muted">${ctx.dates.time(m.createdAt)} · ${ctx.dates.ago(m.createdAt)}</small></div>
-    <div class="mr-score"><b>${m.score[0]} : ${m.score[1]}</b><small class="${m.winner ? 'win-blue' : 'muted'}">${m.winner ? `${m.winner}팀 승리` : '승패 미정'}</small></div>
+    <div class="mr-score"><b>${m.score[0]} : ${m.score[1]}</b><small class="${m.winner ? 'win-blue' : 'muted'}">${m.winner ? `${m.winner}팀 승리` : isDraw(m) ? '무승부' : '승패 미정'}</small></div>
     <div class="mr-teams">${[1, 2].map(
       (t) => html`<div class="mr-team ${m.winner === t ? 'won' : m.winner === 0 ? 'draw' : 'lost'}"><span class="mr-label">${t}팀 ${label(t)}</span>
         <ul>${team(t).map((p) => html`<li title="${p.name} · ${p.hero}">${ctx.owh?.portrait(p.hero) ? heroIcon(ctx.owh, p.hero, 22) : roleBadge(p.role)}<span>${p.name}</span></li>`)}</ul></div>`,
@@ -155,7 +156,7 @@ export function owMatchPage(ctx, m) {
     const sum = (k) => team.reduce((a, p) => a + (p[k] || 0), 0);
     return html`<section class="team-box ${t === 1 ? 'blue' : 'red'} ${won ? 'won' : m.winner === 0 ? 'draw' : 'lost'}">
   <header>
-    <h2>${won ? '승리' : m.winner === 0 ? '승패 미정' : '패배'} <small>${t}팀</small></h2>
+    <h2>${won ? '승리' : isDraw(m) ? '무승부' : m.winner === 0 ? '승패 미정' : '패배'} <small>${t}팀</small></h2>
     <div class="team-sum">처치 ${sum('elims')} · 피해 ${fmtNum(sum('damage'))} · 치유 ${fmtNum(sum('healing'))}</div>
   </header>
   <div class="table-wrap"><table class="mt mt-ow">
@@ -192,7 +193,7 @@ ${m.meta?.hidden ? html`<p class="notice warn">숨긴 내전이에요. 랭킹과
 ${m.fights?.count ? html`<p class="muted small center">한타 ${m.fights.count}번 · 1팀 ${m.fights.won[1]}승 · 2팀 ${m.fights.won[2]}승</p>` : ''}
 ${m.winnerSource === 'objective' ? html`<p class="muted small center">팀 점수가 같아서 경기 끝 순간의 화물 진행도로 승패를 판정했어요.</p>` : ''}
 ${m.winnerSource === 'manual' ? html`<p class="muted small center">승패를 직접 정한 판이에요.</p>` : ''}
-${m.winner === 0
+${m.winner === 0 && !isDraw(m)
   ? html`<p class="notice warn">${ctx.user?.isAdmin ? html`승패를 알 수 없는 판이에요. 이긴 팀을 골라주면 랭킹에 반영돼요. (아래 <b>승패 정하기</b>)` : '승패를 알 수 없는 판이에요. 관리자가 승패를 정하면 랭킹에 반영돼요.'}</p>`
   : ''}
 ${highlights.length
@@ -272,7 +273,7 @@ export function owPlayerPage(ctx, s) {
     const p = m?.players.find((x) => x.key === s.key);
     if (!m || !p) return '';
     return html`<a class="prow ${h.draw ? '' : h.win ? 'w' : 'l'}" href="${owMatchUrl(m.id)}">
-      <div class="pr-res"><b>${h.draw ? '승패 미정' : h.win ? '승리' : '패배'}</b><small>${ctx.dates.ago(m.createdAt)}</small><small>${fmtDuration(m.duration)}</small></div>
+      <div class="pr-res"><b>${h.draw ? (isDraw(m) ? '무승부' : '승패 미정') : h.win ? '승리' : '패배'}</b><small>${ctx.dates.ago(m.createdAt)}</small><small>${fmtDuration(m.duration)}</small></div>
       <div class="pr-champ">${heroIcon(ctx.owh, p.hero, 40, { fallback: 'none' })}<div><span class="hero-main">${p.hero}${p.heroes.length > 1 ? html` <small class="muted">+ ${p.heroes.slice(1).map((h) => h.hero).join(', ')}</small>` : ''}</span><small class="muted">${m.map}</small></div></div>
       <div class="pr-kda">${eadCell(p.elims, p.assists, p.deaths)}<small class="pr-pir">PIR ${h.pir} · ${h.pirRank}위 ${h.mvp ? html`<span class="badge mvp">MVP</span>` : h.ace ? html`<span class="badge ace">ACE</span>` : ''}</small></div>
       <div class="pr-misc hide-sm"><span>피해 ${fmtNum(p.damage)}</span><span>치유 ${fmtNum(p.healing)}</span></div>
