@@ -157,8 +157,8 @@ node collector.mjs --server https://사이트주소 --key 수집기키
 | `BASE_URL` | 사이트 주소. Render에서는 자동 |
 | `SESSION_SECRET` | 로그인·수집기 키용 비밀값. 꼭 정해두고 바꾸지 않기 |
 | `DATABASE_URL` | Postgres 주소. 없으면 `data/tteongnip.db`(SQLite) 파일에 저장 |
-| `DISCORD_CLIENT_ID` · `DISCORD_CLIENT_SECRET` · `DISCORD_GUILD_ID` | 디스코드 로그인 |
-| `DISCORD_WEBHOOK_URL` | 내전 결과 알림 채널 |
+| `DISCORD_CLIENT_ID` · `DISCORD_CLIENT_SECRET` · `DISCORD_GUILD_ID` | 디스코드 로그인. 서버 ID를 쉼표로 여러 개 넣으면 그 서버들 멤버 모두 로그인 가능 (기록·랭킹은 함께 써요) |
+| `DISCORD_WEBHOOK_URL` | 내전 결과 알림 채널. 웹후크 주소를 쉼표로 여러 개 넣으면 모든 채널에 올라가요 (다른 서버 채널도 가능) |
 | `ADMIN_DISCORD_IDS` | 관리자 디스코드 ID (쉼표로 구분) |
 | `MIN_RANKED_GAMES` | 순위에 오르는 최소 판수 (기본 5) |
 | `ALLOWED_MODES` | 기록할 모드: `CLASSIC`, `ARAM` (기본 `CLASSIC`) |

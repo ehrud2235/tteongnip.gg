@@ -112,12 +112,16 @@ export function createDiscordAuth({ config, fetch = globalThis.fetch }) {
       const meRes = await fetch(`${DISCORD_API}/users/@me`, { headers, signal: AbortSignal.timeout(10000) });
       if (!meRes.ok) return { ok: false, reason: 'error', detail: `사용자 정보 실패 (${meRes.status})` };
       const me = await meRes.json();
-      const memberRes = await fetch(`${DISCORD_API}/users/@me/guilds/${config.discord.guildId}/member`, {
-        headers,
-        signal: AbortSignal.timeout(10000),
-      });
-      if (memberRes.status === 404 || memberRes.status === 403) return { ok: false, reason: 'not_member' };
-      if (!memberRes.ok) return { ok: false, reason: 'error', detail: `서버 멤버 확인 실패 (${memberRes.status})` };
+      // 등록된 서버 중 하나라도 멤버면 들어올 수 있다
+      let memberRes = null;
+      for (const guildId of config.discord.guildIds) {
+        memberRes = await fetch(`${DISCORD_API}/users/@me/guilds/${guildId}/member`, { headers, signal: AbortSignal.timeout(10000) });
+        if (memberRes.ok) break;
+        if (memberRes.status !== 404 && memberRes.status !== 403) {
+          return { ok: false, reason: 'error', detail: `서버 멤버 확인 실패 (${memberRes.status})` };
+        }
+      }
+      if (!memberRes?.ok) return { ok: false, reason: 'not_member' };
       const member = await memberRes.json();
       return {
         ok: true,

@@ -459,3 +459,35 @@ test('정렬은 한 기준: 같은 머리글을 다시 누르면 방향만 바�
   }
 });
 
+
+test('디스코드 서버 여러 개: 어느 한 서버 멤버면 로그인, 결과는 등록된 채널 모두에', async () => {
+  const calls = [];
+  const fetchMock = async (url, init = {}) => {
+    const u = String(url);
+    calls.push(u);
+    if (u.endsWith('/oauth2/token')) return Response.json({ access_token: 'at' });
+    if (u.endsWith('/users/@me')) return Response.json({ id: '888', username: 'other', global_name: '옆서버사람', avatar: null });
+    if (u.includes('/guilds/111/member')) return Response.json({ code: 10004 }, { status: 404 }); // 첫 서버는 아님
+    if (u.includes('/guilds/222/member')) return Response.json({ nick: '옆서버닉' }); // 두 번째 서버 멤버
+    if (u.startsWith('https://discord.test/hook')) return new Response(null, { status: 204 });
+    throw new Error(`unexpected ${u}`);
+  };
+  const t = await startApp(
+    { DISCORD_CLIENT_ID: 'cid', DISCORD_CLIENT_SECRET: 's', DISCORD_GUILD_ID: '111, 222', DISCORD_WEBHOOK_URL: 'https://discord.test/hook1,https://discord.test/hook2', UPLOAD_KEY: 'k' },
+    { fetch: fetchMock },
+  );
+  try {
+    const start = await fetch(`${t.base}/auth/discord`, { redirect: 'manual' });
+    const state = new URL(start.headers.get('location')).searchParams.get('state');
+    const cookie = start.headers.getSetCookie()[0].split(';')[0];
+    const cb = await fetch(`${t.base}/auth/callback?code=c&state=${state}`, { headers: { cookie }, redirect: 'manual' });
+    assert.equal(cb.status, 303);
+    assert.ok(cb.headers.getSetCookie().some((c) => c.startsWith('tn_session=') && !c.startsWith('tn_session=;')));
+    await fetch(`${t.base}/api/collector/overwatch`, { method: 'POST', headers: { authorization: 'Bearer k', 'content-type': 'application/json' }, body: JSON.stringify({ log: makeOwLog() }) });
+    await t.app.drain();
+    assert.ok(calls.includes('https://discord.test/hook1'));
+    assert.ok(calls.includes('https://discord.test/hook2'));
+  } finally {
+    await t.close();
+  }
+});

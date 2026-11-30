@@ -62,23 +62,27 @@ export function buildOwMatchMessage(match, { baseUrl, siteName, deltas = {}, lin
 }
 
 export function createNotifier({ config, fetch = globalThis.fetch, log = console }) {
-  const url = config.discord.webhookUrl;
+  const urls = config.discord.webhookUrls || [];
+  /** 등록된 채널 웹후크마다 올린다 (한 곳이 실패해도 나머지는 올린다) */
   async function post(body) {
-    if (!url) return;
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!res.ok) log.warn?.(`[discord] 결과 메시지를 못 올렸어요 (${res.status})`);
-    } catch (err) {
-      log.warn?.(`[discord] 결과 메시지를 못 올렸어요: ${err.message}`);
-    }
+    await Promise.all(
+      urls.map(async (url) => {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(10000),
+          });
+          if (!res.ok) log.warn?.(`[discord] 결과 메시지를 못 올렸어요 (${res.status})`);
+        } catch (err) {
+          log.warn?.(`[discord] 결과 메시지를 못 올렸어요: ${err.message}`);
+        }
+      }),
+    );
   }
   return {
-    enabled: Boolean(url),
+    enabled: urls.length > 0,
     matchCreated: (match, ctx) => post(buildMatchMessage(match, { baseUrl: config.baseUrl, siteName: config.siteName, ...ctx })),
     owMatchCreated: (match, ctx) =>
       post(buildOwMatchMessage(match, { baseUrl: config.baseUrl, siteName: config.siteName, highlights: matchHighlights(match).slice(0, 3), ...ctx })),

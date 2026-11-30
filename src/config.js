@@ -13,11 +13,12 @@ export function loadConfig(env = process.env) {
   const discord = {
     clientId: env.DISCORD_CLIENT_ID || '',
     clientSecret: env.DISCORD_CLIENT_SECRET || '',
-    guildId: env.DISCORD_GUILD_ID || '',
-    webhookUrl: env.DISCORD_WEBHOOK_URL || '',
+    // 쉼표로 여러 개: 여러 디스코드 서버의 멤버가 로그인할 수 있고, 여러 채널에 결과를 올린다
+    guildIds: list(env.DISCORD_GUILD_ID),
+    webhookUrls: list(env.DISCORD_WEBHOOK_URL),
   };
   const warnings = [];
-  const authEnabled = Boolean(discord.clientId && discord.clientSecret && discord.guildId);
+  const authEnabled = Boolean(discord.clientId && discord.clientSecret && discord.guildIds.length);
   if (!authEnabled) {
     warnings.push('디스코드 로그인이 설정되지 않아 누구나 사이트를 볼 수 있어요 (DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_GUILD_ID).');
   }
