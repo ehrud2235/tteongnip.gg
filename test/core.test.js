@@ -116,3 +116,15 @@ test('판수가 적으면 배치 중으로 분류한다', () => {
   assert.equal(stats.ranked.length, 0);
   assert.equal(stats.unranked.length, 10);
 });
+
+test('궁합·천적: 50% 넘으면 잘 이기는 쪽, 50% 아래면 잘 지는/천적 쪽, 딱 50%는 어느 쪽도 아님 (겹치지 않음)', async () => {
+  const { splitRelations } = await import('../src/stats.js');
+  const r = (name, wins, games) => ({ puuid: name, wins, games, winRate: Math.round((wins / games) * 1000) / 10 });
+  // 7명: 예전 방식(위 5명 / 아래 5명)이면 3명이 양쪽에 겹쳤다
+  const list = [r('a', 5, 5), r('b', 3, 4), r('c', 2, 3), r('d', 2, 4), r('e', 1, 2), r('f', 1, 3), r('g', 0, 4)];
+  const { good, bad } = splitRelations(list);
+  assert.deepEqual(good.map((x) => x.puuid), ['a', 'b', 'c']);
+  assert.deepEqual(bad.map((x) => x.puuid), ['g', 'f']);
+  assert.equal(good.filter((x) => bad.includes(x)).length, 0);
+  assert.ok(![...good, ...bad].some((x) => x.winRate === 50));
+});

@@ -7,7 +7,7 @@ import {
   fmtPct,
   modeName,
 } from '../util/format.js';
-import { relationList } from '../stats.js';
+import { relationList, splitRelations } from '../stats.js';
 import { POSITIONS } from '../positions.js';
 import { LOL_PIR_WEIGHTS, lolMatchPir } from '../pir.js';
 import {
@@ -284,6 +284,8 @@ export function playerPage(ctx, s) {
   const posRows = POSITIONS.filter((p) => s.positions.has(p)).map((p) => [p, s.positions.get(p)]);
   const mates = relationList(s.mates, stats.players);
   const opps = relationList(s.opponents, stats.players);
+  const mateSplit = splitRelations(mates);
+  const oppSplit = splitRelations(opps);
   const relTable = (title, rows, empty) => html`<div class="panel">
     <h3>${title}</h3>
     ${rows.length
@@ -359,10 +361,10 @@ ${s.history.length >= 2 ? html`<div class="panel"><h3>점수 변화</h3>${rating
     </table></div>`
       : html`<p class="muted small">라인 기록이 아직 없어요.</p>`}
   </div>
-  ${relTable('같은 팀일 때 잘 이기는 사람', mates.slice(0, 5), '같은 팀으로 2판 이상 한 사람이 아직 없어요.')}
-  ${relTable('같은 팀일 때 잘 지는 사람', mates.length > 5 ? mates.slice(-5).reverse() : [], '기록이 더 쌓이면 보여요.')}
-  ${relTable('상대로 만나면 잘 이기는 사람', opps.slice(0, 5), '상대로 2판 이상 만난 사람이 아직 없어요.')}
-  ${relTable('천적 (상대로 만나면 잘 지는 사람)', opps.length > 5 ? opps.slice(-5).reverse() : [], '기록이 더 쌓이면 보여요.')}
+  ${relTable('같은 팀일 때 잘 이기는 사람', mateSplit.good, '같은 팀으로 2판 이상 해서 50% 넘게 이긴 사람이 아직 없어요.')}
+  ${relTable('같은 팀일 때 잘 지는 사람', mateSplit.bad, '같은 팀으로 2판 이상 해서 50% 아래로 진 사람이 아직 없어요.')}
+  ${relTable('상대로 만나면 잘 이기는 사람', oppSplit.good, '상대로 2판 이상 만나서 50% 넘게 이긴 사람이 아직 없어요.')}
+  ${relTable('천적 (상대로 만나면 잘 지는 사람)', oppSplit.bad, '상대로 2판 이상 만나서 50% 아래로 진 사람이 아직 없어요.')}
 </div>
 <h2>최근 내전</h2>
 <div class="plist">${recent.map(recentRow)}</div>`,

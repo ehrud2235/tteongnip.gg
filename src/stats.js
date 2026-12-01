@@ -220,3 +220,13 @@ export function relationList(map, players, minGames = 2) {
     .map(([puuid, r]) => ({ puuid, player: players.get(puuid), ...r, winRate: winRate(r.wins, r.games) }))
     .sort((a, b) => b.winRate - a.winRate || b.games - a.games);
 }
+
+/**
+ * 궁합·천적 나누기: 50% 넘게 이긴 사람만 "잘 이기는", 50% 아래인 사람만 "잘 지는/천적" (딱 50%는 어느 쪽도 아님).
+ * 그래서 같은 사람이 양쪽에 동시에 나올 수 없다. 각각 많이 이긴/많이 진 순서로 최대 n명.
+ */
+export function splitRelations(list, n = 5) {
+  const good = list.filter((r) => r.winRate > 50).sort((a, b) => b.winRate - a.winRate || b.games - a.games).slice(0, n);
+  const bad = list.filter((r) => r.winRate < 50).sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, n);
+  return { good, bad };
+}
