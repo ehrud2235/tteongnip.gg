@@ -429,56 +429,8 @@ export function roleOrder(role) {
   return { TANK: 0, DAMAGE: 1, SUPPORT: 2 }[role] ?? 3;
 }
 
-/** 이 판의 명장면과 흑역사. 기록 사이트답게 몇 줄만, 숫자가 있을 때만 보여준다. */
-export function matchHighlights(match) {
-  const out = [];
-  const ps = match.players;
-  const top = (fn, min = 1) => {
-    const best = [...ps].sort((a, b) => fn(b) - fn(a))[0];
-    return best && fn(best) >= min ? best : null;
-  };
-  const dmg = top((p) => p.damage, 1);
-  if (dmg) out.push({ kind: 'good', icon: '🔥', who: dmg, text: `피해량 1위 · ${Math.round(dmg.damage).toLocaleString('ko-KR')}` });
-  const heal = top((p) => p.healing, 1);
-  if (heal) out.push({ kind: 'good', icon: '💚', who: heal, text: `치유량 1위 · ${Math.round(heal.healing).toLocaleString('ko-KR')}` });
-  const sleeper = top((p) => p.fun?.sleeps || 0, 2);
-  if (sleeper) out.push({ kind: 'good', icon: '🛌', who: sleeper, text: `수면총으로 ${sleeper.fun.sleeps}명 재움` });
-  const rez = top((p) => p.fun?.rez || 0, 2);
-  if (rez) out.push({ kind: 'good', icon: '😇', who: rez, text: `부활 ${rez.fun.rez}번` });
-  const boop = top((p) => p.fun?.envKills || 0, 1);
-  if (boop) out.push({ kind: 'good', icon: '👋', who: boop, text: `맵 밖으로 ${boop.fun.envKills}명 배웅` });
-  const melee = top((p) => p.fun?.meleeKills || 0, 2);
-  if (melee) out.push({ kind: 'good', icon: '👊', who: melee, text: `근접 공격으로 ${melee.fun.meleeKills}명 마무리` });
-
-  const ultDeath = top((p) => p.fun?.ultDeaths || 0, 1);
-  if (ultDeath) out.push({ kind: 'bad', icon: '💥', who: ultDeath, text: `궁 쓰고 3초 안에 사망 ${ultDeath.fun.ultDeaths}번` });
-  const fall = top((p) => p.fun?.envDeaths || 0, 1);
-  if (fall) out.push({ kind: 'bad', icon: '🕳️', who: fall, text: `낙사 ${fall.fun.envDeaths}번` });
-  const slept = top((p) => p.fun?.slept || 0, 3);
-  if (slept) out.push({ kind: 'bad', icon: '😴', who: slept, text: `${slept.fun.slept}번 잠듦` });
-  if (match.winner) {
-    const winners = ps.filter((p) => p.team === match.winner);
-    const avgDeaths = winners.reduce((a, p) => a + p.deaths, 0) / Math.max(1, winners.length);
-    const bus = [...winners].sort((a, b) => b.deaths - a.deaths)[0];
-    if (bus && bus.deaths >= 6 && bus.deaths >= avgDeaths * 1.5) {
-      out.push({ kind: 'bad', icon: '🚌', who: bus, text: `이긴 팀 최다 데스 ${bus.deaths} · 버스 탑승 감사합니다` });
-    }
-  }
-  // PIR 2.0 기록이 있으면 한타 장면도
-  if (ps.every((p) => p.pir2)) {
-    const opener = top((p) => p.pir2.firstKills, 2);
-    if (opener) out.push({ kind: 'good', icon: '⚔️', who: opener, text: `한타 첫 킬 ${opener.pir2.firstKills}번` });
-    const clutch = top((p) => p.pir2.clutchKills, 2);
-    if (clutch) out.push({ kind: 'good', icon: '🔄', who: clutch, text: `열세에서 킬 ${clutch.pir2.clutchKills}번` });
-    const sweeper = top((p) => p.pir2.decidedKills, 4);
-    if (sweeper) out.push({ kind: 'bad', icon: '🧹', who: sweeper, text: `이미 끝난 한타에서 킬 줍기 ${sweeper.pir2.decidedKills}번` });
-    const picked = top((p) => p.pir2.picks, 2);
-    if (picked) out.push({ kind: 'bad', icon: '🎯', who: picked, text: `한타도 아닌데 혼자 잡힘 ${picked.pir2.picks}번` });
-  }
-  const good = out.filter((h) => h.kind === 'good').slice(0, 3);
-  const bad = out.filter((h) => h.kind === 'bad').slice(0, 2);
-  return [...good, ...bad];
-}
+/** 이 판의 명장면과 흑역사 (멘트는 quips.js) */
+export { owHighlights as matchHighlights } from './quips.js';
 
 /** 누적 기록으로 붙는 칭호 (최대 2개). 조건을 넉넉하게 잡아서 아무에게나 붙지 않게 했다. */
 export function playerTitles(s) {

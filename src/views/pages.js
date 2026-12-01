@@ -10,6 +10,7 @@ import {
 import { relationList, splitRelations } from '../stats.js';
 import { POSITIONS } from '../positions.js';
 import { LOL_PIR_WEIGHTS, lolMatchPir } from '../pir.js';
+import { lolHighlights, lolPlayerBlurb } from '../quips.js';
 import {
   bar,
   champIcon,
@@ -34,6 +35,7 @@ import {
   spellIcons,
   streakBadge,
   winRateCell,
+  blurbBox,
 } from './components.js';
 
 const RIOT_NOTICE =
@@ -198,6 +200,7 @@ export function matchPage(ctx, m) {
   const maxDmg = Math.max(1, ...m.players.map((p) => p.damage));
   const minutes = Math.max(1, m.duration / 60);
   const pr = lolMatchPir(m);
+  const highlights = lolHighlights(m);
   const teamBox = (teamId) => {
     const team = m.players.filter((p) => p.teamId === teamId);
     const won = m.winner === teamId;
@@ -245,6 +248,11 @@ ${m.meta?.hidden ? html`<p class="notice warn">숨긴 내전이에요. 랭킹과
   <h1>${modeName(m.mode)} <small>${fmtDuration(m.duration)}</small></h1>
   <p class="muted">${ctx.dates.date(m.createdAt)} · 패치 ${m.version || '?'}${ctx.uploaderName ? ` · 올린 사람 ${ctx.uploaderName}` : ''}</p>
 </div>
+${highlights.length
+  ? html`<div class="panel highlights"><h3>이 판의 명장면 · 흑역사</h3><ul>${highlights.map(
+      (h) => html`<li class="${h.kind}"><span class="hl-icon" aria-hidden="true">${h.icon}</span>${champIcon(dd, h.who.championId, 20)}${playerName(h.who, { linkedName: ctx.linkedName(h.who.puuid) })}<span>${h.text}</span></li>`,
+    )}</ul></div>`
+  : ''}
 ${teamBox(100)}
 ${teamBox(200)}
 ${pirExplainer(LOL_PIR_WEIGHTS)}
@@ -317,6 +325,7 @@ export function playerPage(ctx, s) {
 <section class="profile">
   <div class="profile-main">
     <h1>${s.name}<span class="tag">#${s.tag}</span></h1>
+    ${blurbBox(lolPlayerBlurb(s, stats, (id) => dd.champion(id).name))}
     <p class="muted">${linkedName ? html`디스코드 <b>@${linkedName}</b> · ` : ''}${s.rank ? html`<b class="accent">${s.rank}위</b>` : html`배치 중 (${s.games}/${stats.minRankedGames}판)`} · 마지막 내전 ${ctx.dates.ago(s.lastPlayed)}</p>
     <div class="link-row">
       ${ctx.user && !link

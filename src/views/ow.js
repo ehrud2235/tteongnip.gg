@@ -4,6 +4,7 @@ import { fmtAvg, fmtDuration, fmtNum, fmtPct } from '../util/format.js';
 import { relationList, splitRelations } from '../stats.js';
 import { FORMAT_NAMES, matchHighlights, owFormat, ROLE_NAMES } from '../overwatch.js';
 import { owMatchPir } from '../pir.js';
+import { owPlayerBlurb } from '../quips.js';
 import { layout } from './pages.js';
 import {
   delta,
@@ -26,6 +27,7 @@ import {
   streakBadge,
   titleBadges,
   winRateCell,
+  blurbBox,
 } from './components.js';
 
 const page = (ctx, opts) => layout(ctx, { ...opts, game: 'ow' });
@@ -293,6 +295,7 @@ ${formatTabs(ctx, owPlayerUrl(s.key))}
   <div class="profile-main">
     <h1>${s.name}</h1>
     ${s.titles.length ? html`<div class="titles">${titleBadges(s.titles)}</div>` : ''}
+    ${blurbBox(owPlayerBlurb(s, stats))}
     <p class="muted">${linkedName ? html`디스코드 <b>@${linkedName}</b> · ` : ''}${s.rank ? html`<b class="accent">${s.rank}위</b>` : html`배치 중 (${s.games}/${stats.minRankedGames}판)`} · 주 역할 ${ROLE_NAMES[s.mainRole] || '-'} · 마지막 내전 ${ctx.dates.ago(s.lastPlayed)}</p>
     <div class="link-row">
       ${ctx.user && !link ? html`<form method="post" action="${owPlayerUrl(s.key)}/link"><input type="hidden" name="_csrf" value="${ctx.csrf}"><button class="btn" type="submit">내 오버워치 계정이에요</button></form>` : ''}

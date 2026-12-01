@@ -227,3 +227,11 @@ export function groupedByDay(ctx, matches, rowFn) {
     return html`${header}${rowFn(m)}`;
   });
 }
+
+/** 플레이어 한 줄 소개 (프로필 이름 아래) */
+export function blurbBox(b) {
+  if (!b?.text) return '';
+  return html`<div class="blurb ${b.pending ? 'pending' : ''}"><p>${b.text}</p>${b.evidence?.length
+    ? html`<small>${b.evidence.join(' · ')}${b.indexed ? ' · 지수는 같은 역할 평균 100 기준' : ''}</small>`
+    : ''}</div>`;
+}

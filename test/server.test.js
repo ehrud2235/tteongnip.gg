@@ -62,7 +62,10 @@ test('개발 모드: 업로드, 중복, 페이지, 라인 수정, 숨기기, 디
 
     const player = await fetch(`${t.base}/players/${puuidOf('쌈무')}`);
     assert.equal(player.status, 200);
-    assert.match(await player.text(), /쌈무<span class="tag">#KR1/);
+    const lolPlayerHtml = await player.text();
+    assert.match(lolPlayerHtml, /쌈무<span class="tag">#KR1/);
+    assert.match(lolPlayerHtml, /class="blurb/);
+    assert.match(matchHtml, /명장면 · 흑역사/);
     assert.equal((await fetch(`${t.base}/players/nobody`)).status, 404);
     assert.equal((await fetch(`${t.base}/champions`)).status, 200);
     assert.equal((await fetch(`${t.base}/matches`)).status, 200);
@@ -298,6 +301,7 @@ test('오버워치: 업로드, 페이지, 명장면, 계정 연결, 숨기기, �
     assert.equal(player.status, 200);
     const playerHtml = await player.text();
     assert.match(playerHtml, /기록실/);
+    assert.match(playerHtml, /class="blurb/);
     assert.match(playerHtml, /수면총으로 재운 횟수/);
     assert.match(playerHtml, /판당 3\.0명 재움 · 수면총 명중률 100%/);
     const tracerHtml = await (await fetch(`${t.base}/ow/players/${encodeURIComponent('트레이서')}`)).text();

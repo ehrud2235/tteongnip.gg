@@ -172,7 +172,7 @@ export function analyzeMatch(players, ev) {
   // --- 사람별 재료 ---
   const out = new Map();
   for (const p of players) {
-    out.set(p.key, { kills: 0, deathW: 0, initiation: 0, damage: 0, healing: 0, special: 0, ult: 0, duels: 0, firstKills: 0, firstDeaths: 0, syncDeaths: 0, decidedKills: 0, clutchKills: 0, picks: 0 });
+    out.set(p.key, { kills: 0, deathW: 0, initiation: 0, damage: 0, healing: 0, special: 0, ult: 0, duels: 0, firstKills: 0, firstDeaths: 0, syncDeaths: 0, afterWinDeaths: 0, decidedKills: 0, clutchKills: 0, picks: 0 });
   }
   const at = (key) => out.get(key);
   for (const f of fights) {
@@ -193,6 +193,7 @@ export function analyzeMatch(players, ev) {
         v.deathW += k.deathW;
         if (k.deathKind === 'first') v.firstDeaths++;
         if (k.deathKind === 'sync') v.syncDeaths++;
+        if (k.deathKind === 'afterWin') v.afterWinDeaths++;
         if (k.deathKind === 'pick') v.picks++;
       }
     });

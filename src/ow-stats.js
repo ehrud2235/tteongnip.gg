@@ -5,6 +5,7 @@ import { winRate } from './util/format.js';
 import { owMatchPir } from './pir.js';
 
 const FUN_KEYS = ['sleeps', 'sleepShots', 'slept', 'rez', 'ultDeaths', 'ultKills', 'meleeKills', 'envKills', 'envDeaths'];
+export const FIGHT_KEYS = ['firstKills', 'firstDeaths', 'clutchKills', 'decidedKills', 'picks', 'duels', 'afterWinDeaths'];
 
 function newPlayer(p) {
   return {
@@ -31,6 +32,10 @@ function newPlayer(p) {
     mvp: 0,
     ace: 0,
     fun: Object.fromEntries(FUN_KEYS.map((k) => [k, 0])),
+    parts: {}, // PIR 2.0 요소별 지수 합계 (같은 역할 평균 100)
+    partsGames: 0,
+    fight: Object.fromEntries(FIGHT_KEYS.map((k) => [k, 0])), // 한타 기록 합계
+    fightGames: 0,
     heroes: new Map(),
     roles: new Map(),
     mates: new Map(),
@@ -53,6 +58,7 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
   const deltas = new Map();
   const pir = new Map(); // matchId -> Map(key -> { pir, rank, mvp, ace })
   const heroes = new Map(); // 영웅 -> { hero, role, games, wins, seconds, players: Map }
+  const baseSum = Object.fromEntries([...FIGHT_KEYS, 'fightGames'].map((k) => [k, 0]));
   const get = (p) => {
     let s = players.get(p.key);
     if (!s) players.set(p.key, (s = newPlayer(p)));
@@ -88,6 +94,16 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
       else s.losses++;
       for (const k of ['elims', 'assists', 'deaths', 'damage', 'healing', 'blocked', 'taken', 'ults', 'solo']) s[k] += p[k] || 0;
       for (const k of FUN_KEYS) s.fun[k] += p.fun?.[k] || 0;
+      if (mine.parts) {
+        for (const [k, v] of Object.entries(mine.parts)) s.parts[k] = (s.parts[k] || 0) + v;
+        s.partsGames++;
+      }
+      if (p.pir2) {
+        for (const k of FIGHT_KEYS) s.fight[k] += p.pir2[k] || 0;
+        s.fightGames++;
+        baseSum.fightGames++;
+        for (const k of FIGHT_KEYS) baseSum[k] += p.pir2[k] || 0;
+      }
       s.seconds += m.duration;
       s.lastPlayed = m.createdAt;
       s.history.push({ matchId: m.id, at: m.createdAt, win: p.win, draw: p.draw, delta: d[p.key], rating: s.rating, hero: p.hero, role: p.role, pirRank: mine.rank, pir: mine.pir, mvp: mine.mvp, ace: mine.ace });
@@ -133,6 +149,7 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
       streak: currentStreak(s.history),
       avgPirRank: s.games ? s.pirRankSum / s.games : 0,
       avgPir: s.games ? Math.round(s.pirSum / s.games) : 0,
+      avgParts: s.partsGames ? Object.fromEntries(Object.entries(s.parts).map(([k, v]) => [k, Math.round(v / s.partsGames)])) : null,
       recent: s.history.slice(-10).map((h) => (h.draw ? null : h.win)),
       ranked: s.games >= minRankedGames,
       rank: null,
@@ -157,5 +174,7 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
     totalMatches: sorted.length,
     lastMatchAt: sorted.length ? sorted[sorted.length - 1].createdAt : 0,
     minRankedGames,
+    // 한 판 평균 한타 기록 (플레이 스타일 설명의 기준)
+    baseline: Object.fromEntries(FIGHT_KEYS.map((k) => [k, baseSum.fightGames ? baseSum[k] / baseSum.fightGames : 0])),
   };
 }

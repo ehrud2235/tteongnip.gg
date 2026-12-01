@@ -329,6 +329,10 @@ td .hero-main + small { display: block; }
 .highlights li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .highlights li.bad > span:last-child { color: #ffb3b5; }
 .hl-icon { width: 22px; text-align: center; }
+.blurb { margin: 6px 0 8px; max-width: 620px; }
+.blurb p { margin: 0; padding-left: 10px; word-break: keep-all; border-left: 3px solid var(--accent); font-size: 15px; line-height: 1.5; color: var(--text); }
+.blurb small { display: block; margin-top: 3px; padding-left: 13px; color: var(--muted); font-size: 12px; }
+.blurb.pending p { border-left-color: var(--line); color: var(--muted); }
 .fun-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .fun { background: var(--panel-2); border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
 .fun span { grid-row: span 2; font-size: 20px; }

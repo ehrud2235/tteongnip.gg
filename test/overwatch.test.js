@@ -72,7 +72,13 @@ test('덜 끝난 경기, 짧은 경기, 인원 부족은 거른다', () => {
 test('명장면과 흑역사는 숫자가 있을 때만 몇 줄 보여준다', () => {
   const m = normalizeOverwatch(makeOwLog({ sleeps: 3 })).match;
   const h = matchHighlights(m);
-  assert.ok(h.length <= 5);
+  assert.ok(h.length <= 7);
+  assert.ok(h.filter((x) => x.kind === 'good').length <= 4 && h.filter((x) => x.kind === 'bad').length <= 3);
+  // 같은 판이면 새로고침해도 같은 멘트, 한 사람은 최대 2줄
+  assert.deepEqual(matchHighlights(m).map((x) => x.text), h.map((x) => x.text));
+  const perPerson = new Map();
+  for (const x of h) perPerson.set(x.who.key, (perPerson.get(x.who.key) || 0) + 1);
+  assert.ok([...perPerson.values()].every((c) => c <= 2));
   const texts = h.map((x) => `${x.who.name} ${x.text}`);
   assert.ok(texts.some((t) => t.includes('아나장인 수면총으로 3명 재움')), texts.join('\n'));
   assert.ok(texts.some((t) => t.includes('솔저 궁 쓰고 3초 안에 사망 1번')), texts.join('\n'));

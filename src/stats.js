@@ -36,8 +36,17 @@ function newPlayer(p) {
     positions: new Map(), // position -> { games, wins }
     mates: new Map(), // puuid -> { games, wins }
     opponents: new Map(), // puuid -> { games, wins }
+    style: new Map(), // 라인 -> { games, deaths, kp, csm, dpm, vpm } (플레이 스타일 설명용)
     lastPlayed: 0,
   };
+}
+
+const STYLE_KEYS = ['deaths', 'kp', 'csm', 'dpm', 'vpm'];
+function addStyle(map, pos, v) {
+  const t = map.get(pos) || { games: 0, deaths: 0, kp: 0, csm: 0, dpm: 0, vpm: 0 };
+  t.games++;
+  for (const k of STYLE_KEYS) t[k] += v[k];
+  map.set(pos, t);
 }
 
 function bump(map, key, win, extra) {
@@ -84,6 +93,7 @@ export function computeStats(matches, { minRankedGames = 5 } = {}) {
   const sorted = [...matches].sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
   const players = new Map();
   const deltas = new Map(); // matchId -> { puuid: delta }
+  const styleAll = new Map(); // 서버 전체 라인별 합계
   const pir = new Map(); // matchId -> Map(puuid -> { pir, rank, mvp, ace })
   const champions = new Map(); // championId -> { games, wins, kills, deaths, assists, bans, players: Map }
   const get = (p) => {
@@ -113,6 +123,9 @@ export function computeStats(matches, { minRankedGames = 5 } = {}) {
       d[p.puuid] = Math.round(kFactor(s.games) * ((p.win ? 1 : 0) - expected));
     }
     deltas.set(m.id, d);
+    const teamKills = { 100: 0, 200: 0 };
+    for (const p of m.players) teamKills[p.teamId] = (teamKills[p.teamId] || 0) + p.kills;
+    const mins = Math.max(1, m.duration / 60);
     const pr = lolMatchPir(m);
     pir.set(m.id, pr);
 
@@ -155,6 +168,15 @@ export function computeStats(matches, { minRankedGames = 5 } = {}) {
         mvp: mine.mvp,
         ace: mine.ace,
       });
+      const sv = {
+        deaths: p.deaths,
+        kp: teamKills[p.teamId] ? Math.min(1, (p.kills + p.assists) / teamKills[p.teamId]) : 0,
+        csm: p.cs / mins,
+        dpm: p.damage / mins,
+        vpm: p.vision / mins,
+      };
+      addStyle(s.style, p.position || 'ALL', sv);
+      addStyle(styleAll, p.position || 'ALL', sv);
       bump(s.champions, p.championId, p.win, p);
       if (p.position) bump(s.positions, p.position, p.win);
       for (const q of m.players) {
@@ -210,6 +232,8 @@ export function computeStats(matches, { minRankedGames = 5 } = {}) {
     totalMatches: sorted.length,
     lastMatchAt: sorted.length ? sorted[sorted.length - 1].createdAt : 0,
     minRankedGames,
+    // 라인별 한 판 평균 (플레이 스타일 설명의 기준)
+    baseline: new Map([...styleAll].map(([pos, t]) => [pos, Object.fromEntries(STYLE_KEYS.map((k) => [k, t[k] / t.games]))])),
   };
 }
 
