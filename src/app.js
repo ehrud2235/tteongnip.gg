@@ -17,7 +17,7 @@ import {
 import { createNotifier } from './discord.js';
 import { applyPositionEdits, normalizeGame } from './game.js';
 import { computeStats } from './stats.js';
-import { normalizeOverwatch, owFormat, owPlayedAt, setOwWinner } from './overwatch.js';
+import { fixOldAssists, normalizeOverwatch, owFormat, owPlayedAt, setOwWinner } from './overwatch.js';
 import { computeOwStats } from './ow-stats.js';
 import { PIR_OPTIONS } from './ow-pir.js';
 import { makeDateFormat } from './util/format.js';
@@ -169,7 +169,7 @@ export function createApp({ config, db, ddragon, owHeroes = NO_HERO_IMAGES, fetc
     if (!cache) {
       const [matches, links, members] = await Promise.all([db.listMatches(), db.listLinks(), db.listMembers()]);
       const lol = matches.filter((m) => (m.game || 'lol') === 'lol');
-      const ow = matches.filter((m) => m.game === 'ow');
+      const ow = matches.filter((m) => m.game === 'ow').map(fixOldAssists);
       cache = {
         matches: lol,
         byId: new Map(matches.map((m) => [m.id, m])),
@@ -663,6 +663,7 @@ export function createApp({ config, db, ddragon, owHeroes = NO_HERO_IMAGES, fetc
   /** 숨긴 내전은 관리자만 볼 수 있다. */
   async function findMatch(ctx, id) {
     const m = ctx.data.byId.get(id) || (ctx.user?.isAdmin ? await db.getMatch(id) : null);
+    if (m?.game === 'ow') fixOldAssists(m);
     if (m) {
       const by = m.meta?.uploadedBy;
       ctx.uploaderName = by && by !== 'shared' && by !== 'dev' ? ctx.data.members.get(by)?.name : null;

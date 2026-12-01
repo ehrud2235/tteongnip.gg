@@ -287,3 +287,18 @@ test('무승부·승패 미정 판에도 MVP(전체 1등)와 ACE(상대 팀 1등
   setOwWinner(m, 0);
   assert.equal([...owMatchPir(m).values()].filter((e) => e.mvp).length, 1);
 });
+
+test('도움 = 게임 점수판처럼 공격 도움 + 방어 도움, 예전 기록도 불러올 때 맞춘다', async () => {
+  const { fixOldAssists } = await import('../src/overwatch.js');
+  const m = normalizeOverwatch(makeOwLog()).match;
+  // makeOwLog 개인 기록: 공격 도움 5+i, 방어 도움 2
+  const first = m.players.find((p) => p.name === '라인장인');
+  assert.deepEqual([first.offAssists, first.defAssists, first.assists], [5, 2, 7]);
+  fixOldAssists(m); // 이미 합친 기록은 그대로
+  assert.equal(first.assists, 7);
+  const old = { players: [{ assists: 4, defAssists: 9 }] }; // 예전 기록: 공격 도움만 저장
+  fixOldAssists(old);
+  assert.deepEqual([old.players[0].assists, old.players[0].offAssists], [13, 4]);
+  fixOldAssists(old);
+  assert.equal(old.players[0].assists, 13);
+});

@@ -175,7 +175,7 @@ export function normalizeOverwatch(text, opts = {}) {
       envDeaths: num(f[10]),
       solo: num(f[11]),
       taken: num(f[12]),
-      assists: num(f[13]),
+      offAssists: num(f[13]),
       defAssists: num(f[14]),
       finalHero: f[15] ? heroName(f[15]) : null,
       finalRole: ROLE_KEYS[num(f[16])] || null,
@@ -352,7 +352,9 @@ export function normalizeOverwatch(text, opts = {}) {
       elims: st.elims,
       finalBlows: st.finalBlows,
       deaths: st.deaths,
-      assists: st.assists,
+      // 게임 점수판의 도움(A)은 공격 도움 + 방어 도움을 합친 숫자
+      assists: st.offAssists + st.defAssists,
+      offAssists: st.offAssists,
       defAssists: st.defAssists,
       damage: st.damage,
       healing: st.healing,
@@ -546,4 +548,18 @@ export function owPlayedAt(fileName, text, timeZone = 'Asia/Seoul') {
   }
   const c = /\[(\d{1,2}):(\d{2}):(\d{2})\]/.exec(startLine || '');
   return fileStart + (c ? (Number(c[1]) * 3600 + Number(c[2]) * 60 + Number(c[3])) * 1000 : 0);
+}
+
+/**
+ * 예전에 저장한 기록은 도움에 공격 도움만 들어 있다. 불러올 때 방어 도움을 더해서 게임 점수판과 맞춘다.
+ * (offAssists가 있는 기록은 이미 합친 값이라 그대로 둔다)
+ */
+export function fixOldAssists(match) {
+  for (const p of match.players || []) {
+    if (p.offAssists == null) {
+      p.offAssists = p.assists || 0;
+      p.assists = (p.assists || 0) + (p.defAssists || 0);
+    }
+  }
+  return match;
 }
