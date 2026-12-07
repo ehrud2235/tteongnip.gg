@@ -36,6 +36,8 @@ function newPlayer(p) {
     partsGames: 0,
     fight: Object.fromEntries(FIGHT_KEYS.map((k) => [k, 0])), // 한타 기록 합계
     fightGames: 0,
+    // 10분당 기록은 역할에 맞는 판만: 피해는 탱커·딜러, 치유는 지원가, 막은 피해는 탱커 (그 판에 가장 오래 한 영웅의 역할 기준)
+    byRole: { damage: { games: 0, seconds: 0, total: 0 }, healing: { games: 0, seconds: 0, total: 0 }, blocked: { games: 0, seconds: 0, total: 0 } },
     heroes: new Map(),
     roles: new Map(),
     mates: new Map(),
@@ -44,6 +46,8 @@ function newPlayer(p) {
     lastPlayed: 0,
   };
 }
+
+const roleRate = (b) => (b.games && b.seconds > 0 ? b.total / (b.seconds / 600) : null);
 
 function bumpRel(map, key, win) {
   const r = map.get(key) || { games: 0, wins: 0 };
@@ -105,6 +109,14 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
         for (const k of FIGHT_KEYS) baseSum[k] += p.pir2[k] || 0;
       }
       s.seconds += m.duration;
+      const addRole = (b, v) => {
+        b.games++;
+        b.seconds += m.duration;
+        b.total += v || 0;
+      };
+      if (p.role === 'TANK' || p.role === 'DAMAGE') addRole(s.byRole.damage, p.damage);
+      if (p.role === 'SUPPORT') addRole(s.byRole.healing, p.healing);
+      if (p.role === 'TANK') addRole(s.byRole.blocked, p.blocked);
       s.lastPlayed = m.createdAt;
       s.history.push({ matchId: m.id, at: m.createdAt, win: p.win, draw: p.draw, delta: d[p.key], rating: s.rating, hero: p.hero, role: p.role, pirRank: mine.rank, pir: mine.pir, mvp: mine.mvp, ace: mine.ace });
 
@@ -144,7 +156,8 @@ export function computeOwStats(matches, { minRankedGames = 5 } = {}) {
     const tenMin = Math.max(1, s.seconds / 600);
     Object.assign(s, {
       winRate: winRate(s.wins, s.games),
-      per10: { elims: s.elims / tenMin, deaths: s.deaths / tenMin, damage: s.damage / tenMin, healing: s.healing / tenMin, blocked: s.blocked / tenMin },
+      // 피해·치유·막은 피해는 역할에 맞는 판만 (해당 판이 없으면 null)
+      per10: { elims: s.elims / tenMin, deaths: s.deaths / tenMin, damage: roleRate(s.byRole.damage), healing: roleRate(s.byRole.healing), blocked: roleRate(s.byRole.blocked) },
       mainRole: [...s.roles.entries()].sort((a, b) => b[1].games - a[1].games)[0]?.[0] || null,
       streak: currentStreak(s.history),
       avgPirRank: s.games ? s.pirRankSum / s.games : 0,

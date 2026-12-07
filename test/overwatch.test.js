@@ -308,3 +308,22 @@ test('도움 = 게임 점수판처럼 공격 도움 + 방어 도움, 예전 기�
   fixOldAssists(old);
   assert.equal(old.players[0].assists, 13);
 });
+
+test('10분당 피해는 탱커·딜러 판만, 치유는 지원가 판만, 막은 피해는 탱커 판만 집계한다', () => {
+  const asSupport = normalizeOverwatch(makeOwLog({ team1: [['라인장인', 1, '라인하르트'], ['겐지충', 2, '겐지'], ['트레이서', 2, '트레이서'], ['변신', 3, '아나'], ['루시우', 3, '루시우']], t0: 30, t1: 630 }), { playedAt: 1e12 }).match;
+  const asDps = normalizeOverwatch(makeOwLog({ team1: [['라인장인', 1, '라인하르트'], ['변신', 2, '겐지'], ['트레이서', 2, '트레이서'], ['아나장인', 3, '아나'], ['루시우', 3, '루시우']], t0: 31, t1: 1231 }), { playedAt: 1e12 + 1e6 }).match;
+  const s = computeOwStats([asSupport, asDps]);
+  const me = s.players.get('ow:변신');
+  const sup = asSupport.players.find((p) => p.key === 'ow:변신');
+  const dps = asDps.players.find((p) => p.key === 'ow:변신');
+  assert.equal(sup.role, 'SUPPORT');
+  assert.equal(dps.role, 'DAMAGE');
+  assert.equal(me.byRole.damage.games, 1);
+  assert.equal(me.byRole.healing.games, 1);
+  assert.ok(Math.abs(me.per10.damage - dps.damage / (asDps.duration / 600)) < 1e-9);
+  assert.ok(Math.abs(me.per10.healing - sup.healing / (asSupport.duration / 600)) < 1e-9);
+  assert.equal(me.per10.blocked, null);
+  const tank = s.players.get('ow:라인장인');
+  assert.equal(tank.per10.healing, null);
+  assert.equal(tank.byRole.blocked.games, 2);
+});

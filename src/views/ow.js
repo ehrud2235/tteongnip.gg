@@ -99,7 +99,7 @@ export function owRankingPage(ctx) {
     <td>${winRateCell(s.wins, s.games)}</td>
     <td class="hide-sm">${eadCell(s.elims, s.assists, s.deaths, s.games)}</td>
     <td class="num"><span class="pir ${s.avgPir >= 110 ? 'good' : ''}">${s.avgPir}</span><small>MVP ${s.mvp}</small></td>
-    <td class="hide-md num">${fmtNum(s.per10.damage)}${s.per10.healing >= 1 ? html`<small>치유 ${fmtNum(s.per10.healing)}</small>` : ''}</td>
+    <td class="hide-md num">${s.per10.damage != null ? fmtNum(s.per10.damage) : html`<span class="muted">-</span>`}${s.per10.healing != null ? html`<small>치유 ${fmtNum(s.per10.healing)}</small>` : ''}</td>
     <td class="hide-sm">${roleBadge(s.mainRole)}</td>
     <td class="hide-sm"><div class="most">${topHeroes(s).map((h) => heroIcon(ctx.owh, h.hero, 26))}</div></td>
     <td class="hide-md">${resultDots(s.recent)}</td>
@@ -124,7 +124,7 @@ ${formatTabs(ctx, '/ow')}
 </div>
 ${stats.ranked.length ? table(stats.ranked, true) : html`<p class="muted">아직 ${stats.minRankedGames}판 이상 한 사람이 없어서 순위가 없어요.</p>`}
 ${stats.unranked.length ? html`<h2>배치 중 <small class="muted">${stats.minRankedGames}판부터 순위에 올라가요</small></h2>${table(stats.unranked, false)}` : ''}
-<p class="muted small">점수는 롤과 따로 1000점에서 시작해요. 전체 · 5대5 · 6대6 탭은 각각 그 판들로만 따로 계산해요. 처치/도움/죽음은 한 판 평균, 피해·치유는 10분당 평균이에요.</p>
+<p class="muted small">점수는 롤과 따로 1000점에서 시작해요. 전체 · 5대5 · 6대6 탭은 각각 그 판들로만 따로 계산해요. 처치/도움/죽음은 한 판 평균이에요. 10분당 피해는 탱커·딜러로 한 판만, 치유는 지원가로 한 판만 모아서 계산해요 (그 판에서 가장 오래 한 영웅 기준).</p>
 <h2>최근 내전 <a class="more" href="/ow/matches${tabQuery(ctx)}">전체 보기</a></h2>
 <div class="mrows">${matches.slice(0, 5).map((m) => row(ctx, m))}</div>`,
   });
@@ -249,13 +249,19 @@ const FUN_LABELS = [
   ['envDeaths', '🕳️', '낙사'],
 ];
 
+/** 10분당 기록 카드: 역할에 맞는 판만 집계했다는 걸 같이 보여준다 */
+function per10Card(label, roles, value, games) {
+  return html`<div class="card"><small>${label} <span class="muted">(${roles})</span></small>${value != null
+    ? html`<b>${fmtNum(value)}</b><small class="muted">${roles}로 ${games}판 기준</small>`
+    : html`<b class="muted">-</b><small class="muted">${roles}로 한 판이 아직 없어요</small>`}</div>`;
+}
+
 export function owPlayerPage(ctx, s) {
   const { data } = ctx;
   const { stats } = ctx.ow;
   const link = data.links.get(s.key);
   const linkedName = ctx.linkedName(s.key);
   const mine = link && ctx.user && link.discordId === ctx.user.uid;
-  const tenMin = Math.max(1, s.seconds / 600);
   const heroes = [...s.heroes.values()].sort((a, b) => b.games - a.games || b.seconds - a.seconds);
   const roles = ['TANK', 'DAMAGE', 'SUPPORT'].filter((r) => s.roles.has(r)).map((r) => [r, s.roles.get(r)]);
   const mates = relationList(s.mates, stats.players);
@@ -312,9 +318,9 @@ ${s.history.length >= 2 ? html`<div class="panel"><h3>점수 변화</h3>${rating
 <div class="cards">
   <div class="card"><small>평균 처치/도움/죽음</small>${eadCell(s.elims, s.assists, s.deaths, s.games)}</div>
   <div class="card"><small>평균 PIR <span class="muted">(판 평균 100)</span></small><b>${s.avgPir}</b><small class="muted">MVP ${s.mvp} · ACE ${s.ace} · 평균 ${fmtAvg(s.avgPirRank)}위</small></div>
-  <div class="card"><small>10분당 피해</small><b>${fmtNum(s.damage / tenMin)}</b></div>
-  <div class="card"><small>10분당 치유</small><b>${fmtNum(s.healing / tenMin)}</b></div>
-  <div class="card"><small>10분당 막은 피해</small><b>${fmtNum(s.blocked / tenMin)}</b></div>
+  ${per10Card('10분당 피해', '탱커·딜러', s.per10.damage, s.byRole.damage.games)}
+  ${per10Card('10분당 치유', '지원가', s.per10.healing, s.byRole.healing.games)}
+  ${per10Card('10분당 막은 피해', '탱커', s.per10.blocked, s.byRole.blocked.games)}
   <div class="card"><small>총 플레이 시간</small><b>${fmtPlayTime(s.seconds)}</b></div>
 </div>
 ${fun.length
